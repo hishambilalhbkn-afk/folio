@@ -1,0 +1,6 @@
+{
+  "name": "Folio",
+  "description": "Store, organize, preview, and share PDFs and other files privately on your device.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

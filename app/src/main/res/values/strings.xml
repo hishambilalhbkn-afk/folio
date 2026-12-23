@@ -1,0 +1,99 @@
+<resources>
+    <string name="app_name">Folio</string>
+    <string name="app_tagline">Private on-device file vault</string>
+
+    <!-- Navigation -->
+    <string name="nav_vault">Vault</string>
+    <string name="nav_folders">Folders</string>
+    <string name="nav_starred">Starred</string>
+    <string name="nav_storage">Storage</string>
+
+    <!-- Actions & Controls -->
+    <string name="action_import">Import</string>
+    <string name="action_import_pdf">Import PDFs</string>
+    <string name="action_import_pdf_desc">Select one or more PDF documents</string>
+    <string name="action_import_any">Import Any File</string>
+    <string name="action_import_any_desc">Docs, spreadsheets, ZIPs, audio, code &amp; more</string>
+    <string name="action_import_photos">Import Photos &amp; Videos</string>
+    <string name="action_import_photos_desc">Pick media without broad storage permissions</string>
+    <string name="action_new_note">New Text Note</string>
+    <string name="action_new_note_desc">Create a saved .txt file inside Folio</string>
+    <string name="action_new_folder">New Folder</string>
+    <string name="action_new_folder_desc">Organize documents by topic or project</string>
+    <string name="action_search">Search files, tags, notes…</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_create">Create</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_move">Move to Folder</string>
+    <string name="action_share">Share</string>
+    <string name="action_open_external">Open With</string>
+    <string name="action_export_copy">Save Copy to Device</string>
+    <string name="action_details">Details &amp; Notes</string>
+    <string name="action_star">Star</string>
+    <string name="action_unstar">Unstar</string>
+    <string name="action_select_all">Select All</string>
+    <string name="action_clear_selection">Clear Selection</string>
+    <string name="action_toggle_view">Toggle Grid or List view</string>
+    <string name="action_sort">Sort files</string>
+    <string name="action_back">Navigate back</string>
+    <string name="action_clear_search">Clear search</string>
+    <string name="action_close">Close</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_rebuild_thumbnails">Rebuild Thumbnails</string>
+
+    <!-- Categories -->
+    <string name="category_all">All</string>
+    <string name="category_pdf">PDF</string>
+    <string name="category_images">Images</string>
+    <string name="category_docs">Docs</string>
+    <string name="category_archives">Archives</string>
+    <string name="category_media">Media</string>
+    <string name="category_other">Other</string>
+    <string name="category_starred">Starred</string>
+
+    <!-- Empty states -->
+    <string name="empty_vault_title">Your vault is ready</string>
+    <string name="empty_vault_subtitle">Import PDFs, receipts, images, or any document. Folio stores a private copy safely on your device.</string>
+    <string name="empty_filtered_title">No matching files</string>
+    <string name="empty_filtered_subtitle">Try clearing your search or choosing a different category filter.</string>
+    <string name="empty_starred_title">No starred files yet</string>
+    <string name="empty_starred_subtitle">Tap the star on important PDFs or documents to pin them here for quick access.</string>
+    <string name="empty_folders_title">Create your first folder</string>
+    <string name="empty_folders_subtitle">Group tax PDFs, travel tickets, manuals, and notes into tidy color-coded folders.</string>
+    <string name="empty_folder_detail_title">This folder is empty</string>
+    <string name="empty_folder_detail_subtitle">Import files straight here or move existing items into this folder.</string>
+
+    <!-- Labels -->
+    <string name="label_unfiled">Unfiled</string>
+    <string name="label_storage_used">Stored in Folio</string>
+    <string name="label_device_free">Device free space</string>
+    <string name="label_largest_files">Largest Files</string>
+    <string name="label_appearance">Appearance</string>
+    <string name="label_maintenance">Vault Maintenance</string>
+    <string name="label_privacy_note">All imported files are copied privately into Folio\'s on-device storage and stay safe even if originals are moved or deleted. No broad storage permission is requested.</string>
+    <string name="label_theme_system">System</string>
+    <string name="label_theme_light">Light</string>
+    <string name="label_theme_dark">Dark</string>
+    <string name="label_notes">Personal Notes</string>
+    <string name="label_tags">Tags</string>
+    <string name="label_tags_hint">Add tag (e.g. taxes, work)</string>
+    <string name="label_file_info">File Information</string>
+    <string name="label_checksum">SHA-256 Checksum</string>
+    <string name="label_delete_confirm_title">Delete file?</string>
+    <string name="label_delete_folder_title">Delete folder?</string>
+    <string name="label_delete_folder_msg">Files inside this folder will stay safely in your vault under Unfiled.</string>
+    <string name="label_folder_name">Folder name</string>
+    <string name="label_note_title">File name (e.g. meeting-notes.txt)</string>
+    <string name="label_note_content">Write your note or text content…</string>
+    <string name="label_pdf_viewer_error">Could not render this PDF file. It may be password-protected or corrupted.</string>
+    <string name="label_image_viewer_error">Could not decode this image preview.</string>
+    <string name="label_binary_preview_hint">Previewing this file type inside Folio isn\'t supported directly. Open it with another app or share it.</string>
+    <string name="cd_vault_banner">Abstract archival paper banner</string>
+    <string name="cd_empty_vault">Archival folder holding clean document sheets</string>
+    <string name="cd_file_thumbnail">Preview thumbnail for %1$s</string>
+    <string name="cd_more_options">More options</string>
+    <string name="cd_folder_icon">Folder icon</string>
+</resources>
