@@ -2,6 +2,7 @@ package com.example.data
 
 import android.content.Context
 import android.net.Uri
+import com.example.data.cloud.CloudVaultRepository
 import com.example.data.db.VaultDao
 import com.example.data.db.VaultFileEntity
 import com.example.data.db.VaultFolderEntity
@@ -12,6 +13,7 @@ import java.io.File
 class VaultRepository(
     private val dao: VaultDao,
     val storage: VaultFileStorage,
+    val cloud: CloudVaultRepository? = null,
 ) {
     val allFiles: Flow<List<VaultFileEntity>> = dao.observeAllFiles()
     val allFolders: Flow<List<VaultFolderEntity>> = dao.observeAllFolders()
@@ -24,7 +26,8 @@ class VaultRepository(
         for (uri in uris) {
             storage.importFromUri(uri, folderId)
                 .onSuccess { entity ->
-                    dao.insertFile(entity)
+                    val newId = dao.insertFile(entity)
+                    cloud?.upsertFile(entity.copy(id = newId))
                     successCount++
                 }
                 .onFailure {
@@ -41,7 +44,9 @@ class VaultRepository(
     ): Result<VaultFileEntity> {
         return storage.createTextNote(title, content, folderId).mapCatching { entity ->
             val id = dao.insertFile(entity)
-            entity.copy(id = id)
+            val saved = entity.copy(id = id)
+            cloud?.upsertFile(saved)
+            saved
         }
     }
 
@@ -51,20 +56,32 @@ class VaultRepository(
     suspend fun saveTextFile(entity: VaultFileEntity, content: String) {
         val (size, checksum) = storage.overwriteTextContent(entity.storedFileName, content)
         dao.updateSizeAndChecksum(entity.id, size, checksum)
+        cloud?.upsertFile(entity.copy(sizeBytes = size, sha256Short = checksum))
     }
 
-    suspend fun setStarred(id: Long, starred: Boolean) = dao.setStarred(id, starred)
+    suspend fun setStarred(id: Long, starred: Boolean) {
+        dao.setStarred(id, starred)
+        dao.getFileById(id)?.let { cloud?.upsertFile(it) }
+    }
 
     suspend fun renameFile(id: Long, newName: String) {
         val trimmed = newName.trim()
-        if (trimmed.isNotEmpty()) dao.renameFile(id, trimmed)
+        if (trimmed.isNotEmpty()) {
+            dao.renameFile(id, trimmed)
+            dao.getFileById(id)?.let { cloud?.upsertFile(it) }
+        }
     }
 
-    suspend fun updateNotesAndTags(id: Long, notes: String, tags: String) =
+    suspend fun updateNotesAndTags(id: Long, notes: String, tags: String) {
         dao.updateNotesAndTags(id, notes.trim(), tags.trim())
+        dao.getFileById(id)?.let { cloud?.upsertFile(it) }
+    }
 
     suspend fun moveFilesToFolder(ids: List<Long>, folderId: Long?) {
-        if (ids.isNotEmpty()) dao.moveFilesToFolder(ids, folderId)
+        if (ids.isNotEmpty()) {
+            dao.moveFilesToFolder(ids, folderId)
+            ids.forEach { id -> dao.getFileById(id)?.let { cloud?.upsertFile(it) } }
+        }
     }
 
     suspend fun markOpened(id: Long) = dao.markOpened(id, System.currentTimeMillis())
@@ -73,31 +90,45 @@ class VaultRepository(
         files.forEach { file ->
             storage.deletePhysicalFile(file.storedFileName, file.thumbnailFileName)
             dao.deleteFileById(file.id)
+            cloud?.deleteFile(file)
         }
     }
 
     suspend fun createFolder(name: String, colorIndex: Int, iconKey: String): Long {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return -1L
-        return dao.insertFolder(
-            VaultFolderEntity(
-                name = trimmed,
-                colorIndex = colorIndex,
-                iconKey = iconKey,
-            ),
+        val folder = VaultFolderEntity(
+            name = trimmed,
+            colorIndex = colorIndex,
+            iconKey = iconKey,
         )
+        val id = dao.insertFolder(folder)
+        if (id > 0L) cloud?.upsertFolder(folder.copy(id = id))
+        return id
     }
 
     suspend fun renameFolder(folder: VaultFolderEntity, newName: String, colorIndex: Int, iconKey: String) {
         val trimmed = newName.trim()
         if (trimmed.isNotEmpty()) {
-            dao.updateFolder(folder.copy(name = trimmed, colorIndex = colorIndex, iconKey = iconKey))
+            val updated = folder.copy(name = trimmed, colorIndex = colorIndex, iconKey = iconKey)
+            dao.updateFolder(updated)
+            cloud?.upsertFolder(updated)
         }
     }
 
     suspend fun deleteFolder(folder: VaultFolderEntity) {
+        val affectedFiles = dao.getAllFilesSnapshot().filter { it.folderId == folder.id }
         dao.unassignFilesFromFolder(folder.id)
         dao.deleteFolderById(folder.id)
+        affectedFiles.forEach { cloud?.upsertFile(it.copy(folderId = null)) }
+        cloud?.deleteFolder(folder.id)
+    }
+
+    suspend fun syncAllToCloud(): Result<Int> {
+        val cloudRepo = cloud ?: return Result.failure(IllegalStateException("Cloud sync unavailable"))
+        val folders = dao.getAllFoldersSnapshot()
+        val files = dao.getAllFilesSnapshot()
+        return cloudRepo.syncAllLocalToCloud(folders, files)
     }
 
     suspend fun rebuildAllThumbnails(): Int {
@@ -111,6 +142,7 @@ class VaultRepository(
             val (thumb, pages) = storage.generateThumbnail(physical, file.fileCategory, key)
             if (thumb != null) {
                 dao.updateThumbnailAndPages(file.id, thumb, pages)
+                dao.getFileById(file.id)?.let { cloud?.upsertFile(it) }
                 rebuilt++
             }
         }

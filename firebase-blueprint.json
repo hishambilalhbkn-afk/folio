@@ -1,0 +1,169 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private profile record for an authenticated Folio user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name from Google Sign-In."
+        },
+        "email": {
+          "type": "string",
+          "description": "User email address from Google Sign-In (private PII)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on update."
+        }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "VaultFolder": {
+      "title": "Vault Folder",
+      "description": "Color-coded folder used to organize stored files.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the folder owner."
+        },
+        "name": {
+          "type": "string",
+          "description": "Folder display name (1-80 characters)."
+        },
+        "colorIndex": {
+          "type": "integer",
+          "description": "Index into the Folio folder accent color palette."
+        },
+        "iconKey": {
+          "type": "string",
+          "enum": ["folder", "work", "school", "bookmark", "article", "image"],
+          "description": "Icon identifier key for the folder."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on update."
+        }
+      },
+      "required": ["userId", "name", "colorIndex", "iconKey", "createdAt", "updatedAt"]
+    },
+    "VaultFileMeta": {
+      "title": "Vault File Metadata",
+      "description": "Cloud-synced index metadata, tags, notes, and folder assignment for a stored file.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the file owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User-facing file name (1-200 characters)."
+        },
+        "originalFileName": {
+          "type": "string",
+          "description": "Original imported file name."
+        },
+        "extension": {
+          "type": "string",
+          "description": "Lowercase file extension (0-16 characters)."
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "MIME type of the file."
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "description": "File size in bytes."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["PDF", "IMAGE", "DOCUMENT", "ARCHIVE", "MEDIA", "OTHER"],
+          "description": "Normalized file category enum name."
+        },
+        "folderId": {
+          "type": "string",
+          "description": "Optional ID of the containing VaultFolder document."
+        },
+        "starred": {
+          "type": "boolean",
+          "description": "Whether the file is starred for quick access."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 20 lowercase organization tags."
+        },
+        "notes": {
+          "type": "string",
+          "description": "User or Gemini-generated notes (up to 4000 characters)."
+        },
+        "pageCount": {
+          "type": "integer",
+          "description": "Number of pages for PDF files, 0 otherwise."
+        },
+        "sha256Short": {
+          "type": "string",
+          "description": "Short hex prefix of the file SHA-256 checksum."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on update."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "originalFileName",
+        "extension",
+        "mimeType",
+        "sizeBytes",
+        "category",
+        "starred",
+        "tags",
+        "notes",
+        "pageCount",
+        "sha256Short",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile document keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/folders/{folderId}": {
+      "schema": { "$ref": "#/entities/VaultFolder" },
+      "description": "Color-coded folders owned by the user."
+    },
+    "/users/{userId}/files/{fileId}": {
+      "schema": { "$ref": "#/entities/VaultFileMeta" },
+      "description": "Cloud-synced file catalog metadata owned by the user."
+    }
+  }
+}

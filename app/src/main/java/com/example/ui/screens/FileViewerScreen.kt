@@ -34,6 +34,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DriveFileMove
@@ -124,6 +125,7 @@ fun FileViewerScreen(
     readText: suspend (VaultFileEntity) -> Pair<String, Boolean>,
     onSaveText: (VaultFileEntity, String) -> Unit,
     onBack: () -> Unit,
+    onAskGemini: () -> Unit,
     onToggleStar: () -> Unit,
     onShare: () -> Unit,
     onOpenExternal: () -> Unit,
@@ -178,6 +180,16 @@ fun FileViewerScreen(
                     }
                 },
                 actions = {
+                    IconButton(
+                        onClick = onAskGemini,
+                        modifier = Modifier.testTag("viewer_gemini_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.AutoAwesome,
+                            contentDescription = stringResource(R.string.action_ask_gemini),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                     IconButton(
                         onClick = onToggleStar,
                         modifier = Modifier.testTag("viewer_star_button"),

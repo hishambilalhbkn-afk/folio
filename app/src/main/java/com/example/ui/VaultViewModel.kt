@@ -3,7 +3,7 @@ package com.example.ui
 import android.app.Application
 import android.content.Context
 import android.net.Uri
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.FileCategory
 import com.example.data.FileFilterChip
@@ -11,18 +11,22 @@ import com.example.data.SortOption
 import com.example.data.ThemeMode
 import com.example.data.VaultRepository
 import com.example.data.ViewMode
+import com.example.data.cloud.CloudVaultRepository
 import com.example.data.db.FolioDatabase
 import com.example.data.db.VaultFileEntity
 import com.example.data.db.VaultFolderEntity
 import com.example.data.preferences.UserPreferences
 import com.example.data.preferences.UserPreferencesRepository
 import com.example.data.storage.VaultFileStorage
+import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -40,6 +44,12 @@ data class CategoryStorageStat(
     val count: Int,
     val bytes: Long,
 )
+
+sealed interface CloudSyncUiState {
+    data object Loading : CloudSyncUiState
+    data class Synced(val fileCount: Int, val folderCount: Int) : CloudSyncUiState
+    data class Error(val message: String) : CloudSyncUiState
+}
 
 data class VaultUiState(
     val isLoading: Boolean = true,
@@ -96,10 +106,14 @@ sealed interface VaultEvent {
     data class ShowMessage(val message: String) : VaultEvent
 }
 
-class VaultViewModel(application: Application) : AndroidViewModel(application) {
+class VaultViewModel(
+    application: Application,
+    val userId: String,
+    private val cloudRepo: CloudVaultRepository = CloudVaultRepository(application),
+) : ViewModel() {
     private val database = FolioDatabase.getInstance(application)
     private val storage = VaultFileStorage(application)
-    val repository = VaultRepository(database.vaultDao(), storage)
+    val repository = VaultRepository(database.vaultDao(), storage, cloudRepo)
     private val prefsRepo = UserPreferencesRepository(application)
 
     private val _activeTab = MutableStateFlow(MainTab.VAULT)
@@ -110,12 +124,44 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     private val _activeFilter = MutableStateFlow(FileFilterChip.ALL)
     private val _selectedFileIds = MutableStateFlow<Set<Long>>(emptySet())
     private val _isImporting = MutableStateFlow(false)
+    private val _isSyncingCloud = MutableStateFlow(false)
+    val isSyncingCloud: StateFlow<Boolean> = _isSyncingCloud.asStateFlow()
 
     private val _events = MutableSharedFlow<VaultEvent>(extraBufferCapacity = 8)
     val events = _events.asSharedFlow()
 
     private val _pendingExportFile = MutableStateFlow<VaultFileEntity?>(null)
     val pendingExportFile: StateFlow<VaultFileEntity?> = _pendingExportFile.asStateFlow()
+
+    // Two-tier error-safe Firestore observation for cloud sync badge
+    val cloudSyncState: StateFlow<CloudSyncUiState> = combine(
+        cloudRepo.observeFiles(),
+        cloudRepo.observeFolders(),
+    ) { cloudFiles, cloudFolders ->
+        CloudSyncUiState.Synced(
+            fileCount = cloudFiles.size,
+            folderCount = cloudFolders.size,
+        ) as CloudSyncUiState
+    }.catch { error ->
+        val firestoreError = generateSequence(error) { it.cause }
+            .filterIsInstance<FirebaseFirestoreException>()
+            .firstOrNull()
+        if (firestoreError == null && error is CancellationException) throw error
+        val rootError = firestoreError ?: error
+        emit(CloudSyncUiState.Error(rootError.localizedMessage ?: "Cloud sync unavailable"))
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000L),
+        initialValue = CloudSyncUiState.Loading,
+    )
+
+    init {
+        if (userId.isNotBlank()) {
+            viewModelScope.launch {
+                cloudRepo.ensureUserProfile()
+            }
+        }
+    }
 
     private data class NavState(
         val tab: MainTab,
@@ -235,6 +281,21 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    // Cloud Sync
+    fun syncAllToCloud() {
+        viewModelScope.launch {
+            _isSyncingCloud.value = true
+            repository.syncAllToCloud()
+                .onSuccess { count ->
+                    _events.emit(VaultEvent.ShowMessage("Synced $count record(s) to Firebase"))
+                }
+                .onFailure { err ->
+                    _events.emit(VaultEvent.ShowMessage(err.localizedMessage ?: "Cloud sync failed"))
+                }
+            _isSyncingCloud.value = false
+        }
+    }
+
     // Navigation
     fun selectTab(tab: MainTab) {
         _activeTab.value = tab
@@ -320,13 +381,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             }
             _events.emit(VaultEvent.ShowMessage(msg))
             if (openIfSingle && ok == 1) {
-                // Find the most recently inserted file
-                val newest = repository.getFileOnDisk(
-                    uiState.value.allFiles.maxByOrNull { it.createdAt } ?: return@launch,
-                )
-                if (newest.exists()) {
-                    uiState.value.allFiles.maxByOrNull { it.createdAt }?.let { openFile(it.id) }
-                }
+                uiState.value.allFiles.maxByOrNull { it.createdAt }?.let { openFile(it.id) }
             }
         }
     }

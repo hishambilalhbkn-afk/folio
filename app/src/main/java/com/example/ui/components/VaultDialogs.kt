@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DriveFileMove
@@ -240,6 +241,7 @@ fun FileActionsSheet(
     folderName: String?,
     onDismiss: () -> Unit,
     onOpen: () -> Unit,
+    onAskGemini: () -> Unit,
     onToggleStar: () -> Unit,
     onRename: () -> Unit,
     onMove: () -> Unit,
@@ -294,6 +296,12 @@ fun FileActionsSheet(
                 icon = Icons.Outlined.FolderOpen,
                 label = "Preview in Folio",
                 onClick = { onDismiss(); onOpen() },
+            )
+            ActionSheetRow(
+                icon = Icons.Outlined.AutoAwesome,
+                iconTint = MaterialTheme.colorScheme.primary,
+                label = stringResource(R.string.action_ask_gemini),
+                onClick = { onDismiss(); onAskGemini() },
             )
             ActionSheetRow(
                 icon = if (file.isStarred) Icons.Filled.Star else Icons.Outlined.StarBorder,

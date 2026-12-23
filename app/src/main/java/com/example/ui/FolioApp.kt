@@ -77,12 +77,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.R
+import com.example.ai.FolioAiViewModel
 import com.example.data.ThemeMode
 import com.example.data.db.VaultFileEntity
 import com.example.data.db.VaultFolderEntity
 import com.example.ui.components.ConfirmDeleteDialog
 import com.example.ui.components.CreateNoteDialog
+import com.example.ui.components.DocumentAiSheet
 import com.example.ui.components.FileActionsSheet
 import com.example.ui.components.FileDetailsDialog
 import com.example.ui.components.FolderEditorDialog
@@ -101,10 +104,16 @@ import com.example.ui.theme.FolioTheme
 @Composable
 fun FolioApp(
     viewModel: VaultViewModel,
+    userName: String,
+    userEmail: String?,
+    onSignOut: () -> Unit,
     incomingUris: List<Uri>,
     onConsumeIncomingUris: () -> Unit,
+    aiViewModel: FolioAiViewModel = viewModel(key = viewModel.userId),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val cloudSyncState by viewModel.cloudSyncState.collectAsStateWithLifecycle()
+    val isSyncingCloud by viewModel.isSyncingCloud.collectAsStateWithLifecycle()
     val pendingExport by viewModel.pendingExportFile.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
@@ -177,6 +186,7 @@ fun FolioApp(
     // Sheet & dialog state
     var showImportSheet by remember { mutableStateOf(false) }
     var actionSheetFile by remember { mutableStateOf<VaultFileEntity?>(null) }
+    var aiSheetFile by remember { mutableStateOf<VaultFileEntity?>(null) }
     var renameTargetFile by remember { mutableStateOf<VaultFileEntity?>(null) }
     var moveTargetIds by remember { mutableStateOf<List<Long>?>(null) }
     var detailsTargetFile by remember { mutableStateOf<VaultFileEntity?>(null) }
@@ -200,6 +210,7 @@ fun FolioApp(
                 readText = { viewModel.readTextFile(it) },
                 onSaveText = { f, text -> viewModel.saveTextFile(f, text) },
                 onBack = { viewModel.closeFile() },
+                onAskGemini = { aiSheetFile = activeFile },
                 onToggleStar = { viewModel.toggleStar(activeFile) },
                 onShare = { viewModel.shareFile(context, activeFile) },
                 onOpenExternal = { viewModel.openExternally(context, activeFile) },
@@ -423,6 +434,12 @@ fun FolioApp(
 
                                     MainTab.STORAGE -> StorageSettingsScreen(
                                         state = state,
+                                        userName = userName,
+                                        userEmail = userEmail,
+                                        cloudSyncState = cloudSyncState,
+                                        isSyncingCloud = isSyncingCloud,
+                                        onSyncNow = { viewModel.syncAllToCloud() },
+                                        onSignOut = onSignOut,
                                         onSelectTheme = { viewModel.setThemeMode(it) },
                                         onOpenFile = { viewModel.openFile(it.id) },
                                         onRebuildThumbnails = { viewModel.rebuildThumbnails() },
@@ -460,6 +477,7 @@ fun FolioApp(
                 folderName = file.folderId?.let { folderNameMap[it] },
                 onDismiss = { actionSheetFile = null },
                 onOpen = { viewModel.openFile(file.id) },
+                onAskGemini = { aiSheetFile = file },
                 onToggleStar = { viewModel.toggleStar(file) },
                 onRename = { renameTargetFile = file },
                 onMove = { moveTargetIds = listOf(file.id) },
@@ -564,6 +582,19 @@ fun FolioApp(
                     viewModel.createTextNote(title, content, folderId = state.activeFolderId)
                     showCreateNote = false
                 },
+            )
+        }
+
+        aiSheetFile?.let { target ->
+            val freshFile = state.allFiles.firstOrNull { it.id == target.id } ?: target
+            DocumentAiSheet(
+                file = freshFile,
+                physicalFile = viewModel.getFileOnDisk(freshFile),
+                aiViewModel = aiViewModel,
+                onApplyTagsAndNotes = { tags, notes ->
+                    viewModel.updateNotesAndTags(freshFile, notes, tags)
+                },
+                onDismiss = { aiSheetFile = null },
             )
         }
     }

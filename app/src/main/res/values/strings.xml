@@ -31,6 +31,7 @@
     <string name="action_open_external">Open With</string>
     <string name="action_export_copy">Save Copy to Device</string>
     <string name="action_details">Details &amp; Notes</string>
+    <string name="action_ask_gemini">Ask Gemini</string>
     <string name="action_star">Star</string>
     <string name="action_unstar">Unstar</string>
     <string name="action_select_all">Select All</string>

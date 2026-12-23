@@ -21,6 +21,9 @@ interface VaultDao {
     @Query("SELECT * FROM vault_files")
     suspend fun getAllFilesSnapshot(): List<VaultFileEntity>
 
+    @Query("SELECT * FROM vault_folders")
+    suspend fun getAllFoldersSnapshot(): List<VaultFolderEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFile(file: VaultFileEntity): Long
 
